@@ -1,9 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { Carro } from '../../../models/carro';
-import { ActivatedRoute, Router } from '@angular/router';
 import Swal from 'sweetalert2'
+import { CarrosService } from '../../../services/carros.service';
 
 @Component({
   selector: 'app-carros-details',
@@ -12,40 +12,54 @@ import Swal from 'sweetalert2'
   styleUrl: './carros-details.component.scss'
 })
 export class CarrosDetailsComponent {
-  
-  carro = new Carro(0, '', '');
 
-  router = inject(ActivatedRoute);
-  router2 = inject(Router);
+  @Input() carro!: Carro;
 
-  constructor() {
-    let id = this.router.snapshot.params['id'];
-    if (id > 0) {
-      this.findById(id);
-    }
-  }
+  @Output() retorno = new EventEmitter<any>;
 
-  findById(id: number){
-    let carroRetornado: Carro = new Carro(id, 'Honda', 'Civic');
-    this.carro = carroRetornado;
-  }
+  carroService = inject(CarrosService);
 
   salvar(){
     if(this.carro.id > 0){
-      Swal.fire({
-        title: 'Editado com sucesso!',
-        icon: 'success',
-        confirmButtonText: 'Ok'
+      this.carroService.update(this.carro.id, this.carro).subscribe({
+        next: (mensagem) => {
+          Swal.fire({
+            title: 'Editado com sucesso!',
+            icon: 'success',
+            confirmButtonText: 'Ok'
+          });
+          console.log(mensagem, 'salvo com sucesso');
+        },
+        error: (erro) => {
+          Swal.fire({
+            icon: "error",
+            title: "Erro ao salvar",
+            text: "Ocorreu um erro ao tentar salvar o veiculo",
+          });
+          console.log(erro);
+        },
       });
-      this.router2.navigate(['/admin/carros'],{ state: {carroEditado: this.carro}})
+      this.retorno.emit()
     } else {
-      Swal.fire({
-        title: 'Salvo com sucesso!',
-        icon: 'success',
-        confirmButtonText: 'Ok'
+     this.carroService.create(this.carro).subscribe({
+        next: (mensagem) => {
+          Swal.fire({
+            title: 'Criado com sucesso!',
+            icon: 'success',
+            confirmButtonText: 'Ok'
+          });
+          console.log(mensagem, 'salvo com sucesso');
+        },
+        error: (erro) => {
+          Swal.fire({
+            icon: "error",
+            title: "Erro ao salvar",
+            text: "Ocorreu um erro ao tentar salvar o veiculo",
+          });
+          console.log(erro);
+        }
       });
-      this.router2.navigate(['/admin/carros'],{ state: {carroNovo: this.carro}})
+      this.retorno.emit();
     }
-
   }
 }
