@@ -1,8 +1,9 @@
-import { Component, TemplateRef, ViewChild } from '@angular/core';
+import { Component, inject, TemplateRef, ViewChild } from '@angular/core';
 import { Carro } from '../../../models/carro';
 import { MdbModalModule, MdbModalRef, MdbModalService } from 'mdb-angular-ui-kit/modal';
 import { CarrosDetailsComponent } from '../carros-details/carros-details.component';
 import Swal from 'sweetalert2';
+import { CarroService } from '../../../services/carro.service';
 
 @Component({
   selector: 'app-carros-list',
@@ -14,36 +15,33 @@ export class CarrosListComponent {
 
 
   @ViewChild('modalCarroDetails') modalCarroDetails!: TemplateRef<any>;
-
   modalRef!: MdbModalRef<any>;
-
-  lista: Carro[] = []
-
+  lista: Carro[] = [];
   carroEdit: Carro = new Carro();
 
+  carroService = inject(CarroService);
+
   constructor(private modalService: MdbModalService) {
-    
-  let carro1 = new Carro();
-  
-  carro1.id = 1;
-  carro1.marca = 'Ford';
-  carro1.modelo = 'Fiesta';
+  }
 
-  let carro2 = new Carro();
-  
-  carro2.id = 2;
-  carro2.marca = 'Fiat';
-  carro2.modelo = 'Uno'
+  ngOnInit() {
+    this.findAll();
+  }
 
-  let carro3 = new Carro();
-  
-  carro3.id = 3;
-  carro3.marca = 'Honda';
-  carro3.modelo = 'Civic'
-
-    this.lista.push(carro1);
-    this.lista.push(carro2);
-    this.lista.push(carro3);
+  findAll() {
+    this.carroService.listAll().subscribe({
+      next: (listaRetornada) => {
+        this.lista = listaRetornada;
+      }, 
+      error: (erro) => {
+        console.log(erro);
+        Swal.fire({
+        icon: 'error',
+        title: "Falha para carregar a lista",
+        text: "Ocorreu uma falha não identificada" + erro,
+      });
+      }
+    })
   }
 
   novoCarro() {
@@ -57,6 +55,32 @@ export class CarrosListComponent {
   } 
 
   deletar(carro: Carro) {
+    Swal.fire({
+      title: "Voce tem certeza que deseja deletar?",
+      showCancelButton: true,
+      cancelButtonText: "Cancelar",
+      confirmButtonText: "Deletar"
+    }).then((result) => {
+      if(result.isConfirmed) {
+        this.carroService.delete(carro.id).subscribe({
+          next: (retorno) => {
+          Swal.fire({
+            title: 'Deletado com sucesso!',
+            icon: 'success',
+            confirmButtonText: 'Ok'
+          });
+          this.findAll();
+          }, 
+          error: (erro) => {
+            Swal.fire({
+              icon: 'error',
+              title: "Falha para carregar a lista",
+              text: "Ocorreu uma falha não identificada" + erro,
+            });
+          }
+        }); 
+      }
+    })
     
   }
 
@@ -65,21 +89,44 @@ export class CarrosListComponent {
     this.modalRef.close();
      
     if(carro.id > 0){
-      Swal.fire({
-        title: 'Editado com sucesso!',
-        icon: 'success',
-        confirmButtonText: 'Ok'
+      this.carroService.update(carro.id, carro).subscribe({
+        next: (retorno) => {
+          Swal.fire({
+          title: 'Editado com sucesso!',
+          icon: 'success',
+          confirmButtonText: 'Ok'
       });
-      let indice = this.lista.findIndex(c => c.id == carro.id);
-      this.lista[indice] = carro;
+      this.findAll();
+        },
+        error: (erro) => {
+          console.log(erro)
+            Swal.fire({
+              icon: 'error',
+              title: "Falha para carregar a lista",
+              text: "Ocorreu uma falha não identificada" + erro,
+            });
+        }
+      });
     } else {
-      Swal.fire({
-        title: 'Salvo com sucesso!',
-        icon: 'success',
-        confirmButtonText: 'Ok'
+      this.carroService.create(carro).subscribe({
+        next: (retorno) => {
+          Swal.fire({
+            title: 'Salvo com sucesso!',
+            icon: 'success',
+            confirmButtonText: 'Ok'
+          });
+          this.findAll();
+        },
+        error: (erro) => {
+          console.log(erro)
+            Swal.fire({
+              icon: 'error',
+              title: "Falha para salvar um veiculoe",
+              text: "Ocorreu uma falha não identificada" + erro,
+            });
+        },
       });
-      carro.id = 70;
-      this.lista.push(carro);
+
     }
   }
 }

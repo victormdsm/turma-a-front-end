@@ -21,4 +21,5 @@ export class CarrosDetailsComponent {
   salvar(){
     this.retorno.emit(this.carro);
   }
+
 }
